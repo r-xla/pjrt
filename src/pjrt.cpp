@@ -1,11 +1,13 @@
 #include <Rcpp.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <new>
 #include <type_traits>
 
 #include "bfloat16.h"
@@ -456,9 +458,10 @@ std::unique_ptr<std::vector<T>> copy_r_data_to_vec(SEXP data) {
 // PJRT then aliases those bytes via kMutableZeroCopy and the RAWSXP becomes
 // the buffer's keepalive (see buffer_sexp.h), so R's GC both keeps it alive
 // exactly as long as the PJRTBuffer XPtr is reachable AND accounts for its
-// memory. Every
-// CPU buffer-creation path funnels through here, so no CPU buffer's host
-// storage is ever invisible to R's GC.
+// memory. Every CPU buffer-creation path funnels through here, so no CPU
+// buffer's host storage is invisible to R's GC, with one exception on request:
+// pjrt_buffer_adopt() takes memory that C code owns (see
+// impl_client_buffer_adopt()).
 //
 // We use kMutableZeroCopy rather than kImmutableZeroCopy because the buffer may
 // later be donated to pjrt_execute() as an aliased output, which the immutable
@@ -686,6 +689,77 @@ SEXP impl_client_buffer_from_raw(Rcpp::XPtr<rpjrt::PJRTClient> client,
   } else {
     Rcpp::stop("Unsupported type: %s", dtype.c_str());
   }
+}
+
+// Adopt host memory that C code owns: hand it, and its ownership, to a buffer.
+// `mem` is an external pointer to `bytes` bytes holding `dims` of `dtype` in
+// row-major order. `release` is an external pointer holding a C function
+// `void (*)(void *)`. On success `mem` is cleared, so its finalizer must treat
+// a null address as nothing to do. On any error `mem` keeps the memory and
+// `release` is not called.
+//
+// On a CPU the buffer is the memory, read-only, with no copy. This is the
+// exception to make_cpu_buffer(): no RAWSXP backs the buffer, so R's GC neither
+// sees the memory nor has to run for it to go. XLA calls `release` once, when
+// the last use of the storage ends: inside PJRT_Buffer_Delete or
+// PJRT_Buffer_Destroy, or later on an XLA thread if an execution still reads
+// it. The release follows XLA's own count of the storage's users, so
+// impl_loaded_executable_execute() has nothing to pin and the buffer has no
+// keepalive. kImmutableZeroCopy, not make_cpu_buffer()'s kMutableZeroCopy,
+// because nothing may write here. XLA silently copies memory that fails its
+// zero-copy gate (it needs kCpuBufferAlign), which would hide a defect behind a
+// cost, so a copy is an error.
+//
+// On another device the memory is copied to the device once, as
+// create_buffer_from_array_async_no_convert() copies an R vector, and XLA calls
+// `release` when that copy is done. Either way `release` can run on an XLA
+// thread, so it must not touch R.
+// [[Rcpp::export()]]
+SEXP impl_client_buffer_adopt(Rcpp::XPtr<rpjrt::PJRTClient> client,
+                              Rcpp::XPtr<rpjrt::PJRTDevice> device, SEXP mem,
+                              double bytes, SEXP release,
+                              std::vector<int64_t> dims, std::string dtype) {
+  if (TYPEOF(mem) != EXTPTRSXP || TYPEOF(release) != EXTPTRSXP) {
+    Rcpp::stop("`mem` and `release` must be external pointers.");
+  }
+  void *data = R_ExternalPtrAddr(mem);
+  auto release_fn =
+      reinterpret_cast<void (*)(void *)>(R_ExternalPtrAddrFn(release));
+  if (data == nullptr || release_fn == nullptr) {
+    Rcpp::stop("`mem` or `release` is a null pointer.");
+  }
+  const bool cpu = client->is_cpu();
+  if (cpu && reinterpret_cast<std::uintptr_t>(data) % kCpuBufferAlign != 0) {
+    Rcpp::stop("`mem` must be aligned to %d bytes.",
+               static_cast<int>(kCpuBufferAlign));
+  }
+  const PJRT_Buffer_Type type = string_to_pjrt_buffer_type(dtype);
+  const double need = static_cast<double>(number_of_elements(dims)) *
+                      sizeof_pjrt_buffer_type(type);
+  if (need != bytes) {
+    Rcpp::stop("`mem` holds %.0f bytes but the shape needs %.0f.", bytes, need);
+  }
+
+  auto result = client->buffer_from_host_async(
+      data, dims, std::nullopt, type, device->device,
+      cpu ? PJRT_HostBufferSemantics_kImmutableZeroCopy
+          : PJRT_HostBufferSemantics_kImmutableUntilTransferCompletes);
+  if (!result.event) {
+    Rcpp::stop("PJRT gave no done_with_host_buffer event.");
+  }
+  if (cpu &&
+      result.buffer->address() != reinterpret_cast<std::uintptr_t>(data)) {
+    // XLA can read `mem` until the event, and `mem` still owns it.
+    result.event->await();
+    Rcpp::stop("PJRT copied adopted memory instead of aliasing it.");
+  }
+
+  // `mem` is cleared last: nothing after it can fail with the memory unowned.
+  Rcpp::Shield<SEXP> buffer(rpjrt::wrap_buffer(std::move(result.buffer)));
+  result.event->on_ready(
+      [data, release_fn](PJRT_Error * /*error*/) { release_fn(data); });
+  R_ClearExternalPtr(mem);
+  return buffer;
 }
 
 // Allocate a buffer with unspecified contents. On CPU, backs the buffer with
@@ -996,16 +1070,45 @@ bool impl_test_buffer_aliases_keepalive(SEXP x) {
   if (TYPEOF(keepalive) != RAWSXP) return false;
   auto buf = rpjrt::as_buffer(x);
   if (buf->buffer == nullptr) return false;
-  auto api = buf->get_api();
-  PJRT_Buffer_UnsafePointer_Args args{};
-  args.struct_size = PJRT_Buffer_UnsafePointer_Args_STRUCT_SIZE;
-  args.buffer = buf->buffer.get();
-  check_err(api.get(), api->PJRT_Buffer_UnsafePointer_(&args));
-  const std::uintptr_t p = args.buffer_pointer;
+  const std::uintptr_t p = buf->address();
   const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(RAW(keepalive));
   return p >= base &&
          p < base + static_cast<std::uintptr_t>(XLENGTH(keepalive));
 }
+
+// Test-only: what a C caller of pjrt_buffer_adopt() holds. Live blocks are
+// counted so that a test can see each one go, atomically because the release
+// can run on an XLA thread.
+static std::atomic<int> test_adopted_live{0};
+
+static void test_adopted_release(void *p) {
+  ::operator delete(p, std::align_val_t(kCpuBufferAlign));
+  test_adopted_live.fetch_sub(1);
+}
+
+static void test_adopted_finalize(SEXP mem) {
+  void *p = R_ExternalPtrAddr(mem);
+  if (p != nullptr) test_adopted_release(p);
+}
+
+// [[Rcpp::export()]]
+SEXP impl_test_adopted_alloc(Rcpp::RawVector data) {
+  void *p = ::operator new(data.size(), std::align_val_t(kCpuBufferAlign));
+  std::memcpy(p, RAW(data), data.size());
+  test_adopted_live.fetch_add(1);
+  Rcpp::Shield<SEXP> mem(R_MakeExternalPtr(p, R_NilValue, R_NilValue));
+  R_RegisterCFinalizerEx(mem, test_adopted_finalize, TRUE);
+  return mem;
+}
+
+// [[Rcpp::export()]]
+SEXP impl_test_adopted_release() {
+  return R_MakeExternalPtrFn(reinterpret_cast<DL_FUNC>(test_adopted_release),
+                             R_NilValue, R_NilValue);
+}
+
+// [[Rcpp::export()]]
+int impl_test_adopted_live() { return test_adopted_live.load(); }
 
 static std::string device_to_string(PJRT_Device *device, PJRT_Api *api) {
   PJRT_Device_GetDescription_Args desc_args{};
@@ -1075,9 +1178,9 @@ Rcpp::List impl_loaded_executable_execute(
   // nothing else keeps a *dropped* buffer alive until the computation finishes
   // with it. Pinning the XPtr keeps the buffer -- and transitively its RAWSXP
   // -- reachable, so an un-awaited Execute can't touch freed memory. Device
-  // inputs (CUDA) are PJRT-owned and carry no keepalive, so they
-  // are skipped: PJRT already defers their device-memory free until pending
-  // ops complete.
+  // inputs (CUDA) are PJRT-owned and adopted CPU inputs are released by PJRT,
+  // so neither carries a keepalive and they are skipped: PJRT already defers
+  // freeing them until pending ops complete.
   std::vector<SEXP> keepalives;
   for (auto i = 0; i < input.size(); ++i) {
     SEXP xptr = rpjrt::buffer_xptr(VECTOR_ELT(input, i));

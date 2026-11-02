@@ -101,6 +101,10 @@ impl_client_buffer_from_raw <- function(client, device, data, dims, dtype, row_m
     .Call(`_pjrt_impl_client_buffer_from_raw`, client, device, data, dims, dtype, row_major)
 }
 
+impl_client_buffer_adopt <- function(client, device, mem, bytes, release, dims, dtype) {
+    .Call(`_pjrt_impl_client_buffer_adopt`, client, device, mem, bytes, release, dims, dtype)
+}
+
 impl_client_buffer_empty <- function(client, device, dims, dtype) {
     .Call(`_pjrt_impl_client_buffer_empty`, client, device, dims, dtype)
 }
@@ -211,6 +215,18 @@ impl_test_buffer_keepalive <- function(x) {
 
 impl_test_buffer_aliases_keepalive <- function(x) {
     .Call(`_pjrt_impl_test_buffer_aliases_keepalive`, x)
+}
+
+impl_test_adopted_alloc <- function(data) {
+    .Call(`_pjrt_impl_test_adopted_alloc`, data)
+}
+
+impl_test_adopted_release <- function() {
+    .Call(`_pjrt_impl_test_adopted_release`)
+}
+
+impl_test_adopted_live <- function() {
+    .Call(`_pjrt_impl_test_adopted_live`)
 }
 
 impl_loaded_executable_aliases <- function(executable) {

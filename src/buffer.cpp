@@ -258,6 +258,14 @@ void PJRTBuffer::delete_memory() {
   this->deleted_ = true;
 }
 
+std::uintptr_t PJRTBuffer::address() {
+  PJRT_Buffer_UnsafePointer_Args args{};
+  args.struct_size = PJRT_Buffer_UnsafePointer_Args_STRUCT_SIZE;
+  args.buffer = checked_buffer();
+  check_err(this->api.get(), this->api->PJRT_Buffer_UnsafePointer_(&args));
+  return args.buffer_pointer;
+}
+
 bool PJRTBuffer::is_deleted() {
   if (this->buffer == nullptr) return true;
   PJRT_Buffer_IsDeleted_Args args{};

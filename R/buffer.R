@@ -781,6 +781,56 @@ copy_buffer <- function(buffer, device) {
   impl_buffer_copy_to_device(buffer, device, dst_client, cross_client)
 }
 
+#' @title Adopt C Memory as a Buffer
+#' @description
+#' Hands memory that C code allocated, and its ownership, to a
+#' [`PJRTBuffer`][pjrt_buffer], without the copy into an R vector that
+#' [`pjrt_buffer()`] makes.
+#'
+#' On a CPU the buffer wraps the memory with no copy: XLA reads the bytes where
+#' they are. As R's heap does not hold them, [`pjrt_buffer_delete()`] gives them
+#' back at once with no garbage collection, which a buffer from [`pjrt_buffer()`]
+#' cannot do. It is an error if PJRT would copy the memory instead of aliasing
+#' it, so a silent copy cannot happen.
+#'
+#' On another device the memory is copied to the device once and given back as
+#' soon as that copy is done.
+#'
+#' On any error `mem` still owns the memory and `release` is not called.
+#'
+#' @section Contract:
+#' * The memory is read-only from now on: neither XLA nor the caller may write
+#'   to it.
+#' * On success `mem` is cleared, so its finalizer must do nothing on a null
+#'   address.
+#' * XLA calls `release` once with the memory's address, when the last use of the
+#'   memory ends. On a CPU that is during [`pjrt_buffer_delete()`] or the
+#'   buffer's finalizer, or later if an execution still reads it; on another
+#'   device, when the copy to the device is done. It can run on an XLA thread, so
+#'   it must not touch R.
+#'
+#' @param mem (external pointer)\cr
+#'   The memory: `bytes` bytes in row-major order, on a CPU aligned to 64 bytes.
+#' @param bytes (`numeric(1)`)\cr
+#'   The size of `mem`, which must equal what `dtype` and `shape` need.
+#' @param release (external pointer)\cr
+#'   A C function `void (*)(void *)`, as made by `R_MakeExternalPtrFn()`.
+#' @param dtype (`character(1)` | [`DataType`][xlamisc::DataType])\cr
+#'   The element type.
+#' @param shape (`integer()`)\cr
+#'   The dimensions.
+#' @param device (`NULL` | `PJRTDevice` | `character(1)`)\cr
+#'   The device. See [`pjrt_buffer()`] for the default.
+#' @return `PJRTBuffer`
+#' @seealso [`pjrt_buffer_delete()`]
+#' @export
+pjrt_buffer_adopt <- function(mem, bytes, release, dtype, shape, device = NULL) {
+  dtype <- as_dtype_string(dtype)
+  device <- as_pjrt_device(device)
+  client <- client_from_device(device)
+  impl_client_buffer_adopt(client, device, mem, bytes, release, as.integer(shape), dtype)
+}
+
 #' @title Delete a Buffer's Memory
 #' @description
 #' Frees the memory of a [`PJRTBuffer`][pjrt_buffer] now, instead of when R
@@ -799,7 +849,8 @@ copy_buffer <- function(buffer, device) {
 #' The bytes of a CPU buffer made by [`pjrt_buffer()`] or [`pjrt_empty()`] are
 #' an R vector, so only R's garbage collector can free them: `x` keeps them until
 #' it is collected. Outputs of [`pjrt_execute()`] that were not donated into such
-#' a vector, and buffers on other devices, are freed here.
+#' a vector, buffers from [`pjrt_buffer_adopt()`] and buffers on other devices
+#' are freed here.
 #'
 #' @param x (`PJRTBuffer`)\cr
 #'   The buffer.

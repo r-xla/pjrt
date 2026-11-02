@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include <span>
 #include <string>
@@ -93,6 +94,9 @@ class PJRTBuffer {
   // every later use (see checked_buffer()). A no-op on a buffer that is already
   // deleted or was donated.
   void delete_memory();
+
+  // Where the buffer's storage is, on a platform that can tell (the CPU can).
+  std::uintptr_t address();
 
   // The raw addressable PJRT_Device* (unlike device(), which heap-allocates a
   // PJRTDevice wrapper). dtype, shape, and this device pointer are the buffer's

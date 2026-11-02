@@ -30,7 +30,8 @@ nothing.
 The bytes of a CPU buffer made by \code{\link[=pjrt_buffer]{pjrt_buffer()}} or \code{\link[=pjrt_empty]{pjrt_empty()}} are
 an R vector, so only R's garbage collector can free them: \code{x} keeps them until
 it is collected. Outputs of \code{\link[=pjrt_execute]{pjrt_execute()}} that were not donated into such
-a vector, and buffers on other devices, are freed here.
+a vector, buffers from \code{\link[=pjrt_buffer_adopt]{pjrt_buffer_adopt()}} and buffers on other devices
+are freed here.
 }
 \examples{
 \dontshow{if (plugins_downloaded()) withAutoprint(\{ # examplesIf}
