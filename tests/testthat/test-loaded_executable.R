@@ -507,6 +507,24 @@ module @double_inplace {
     expect_error(as_array(x), "called on deleted or donated buffer")
   })
 
+  it("raises a clean R-level error on executing a donated input again", {
+    # The first run memoizes the input's device, which is all a run reads of it
+    # before handing it to PJRT.
+    skip_if(!is_cpu())
+    mlir <- '
+module @double_inplace {
+  func.func @main(%arg0: tensor<2xf32> {tf.aliasing_output = 0 : i32}) -> tensor<2xf32> {
+    %out = stablehlo.add %arg0, %arg0 : tensor<2xf32>
+    return %out : tensor<2xf32>
+  }
+}
+'
+    exec <- pjrt_compile(pjrt_program(src = mlir, format = "mlir"), device = "cpu")
+    x <- pjrt_buffer(c(1, 2), dtype = "f32")
+    pjrt_execute(exec, x)
+    expect_error(pjrt_execute(exec, x), "called on deleted or donated buffer")
+  })
+
   # tf.aliasing_output is a *may*-alias: PJRT donates the input only if it is
   # donatable at runtime, otherwise it copies and leaves the input valid.
   it("leaves the input untouched when a may-alias is not donated", {

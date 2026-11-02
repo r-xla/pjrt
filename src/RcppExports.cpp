@@ -354,6 +354,16 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// impl_buffer_delete
+void impl_buffer_delete(SEXP buffer_sexp);
+RcppExport SEXP _pjrt_impl_buffer_delete(SEXP buffer_sexpSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type buffer_sexp(buffer_sexpSEXP);
+    impl_buffer_delete(buffer_sexp);
+    return R_NilValue;
+END_RCPP
+}
 // impl_client_platform
 std::string impl_client_platform(Rcpp::XPtr<rpjrt::PJRTClient> client);
 RcppExport SEXP _pjrt_impl_client_platform(SEXP clientSEXP) {
@@ -945,6 +955,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_pjrt_impl_client_buffer_empty", (DL_FUNC) &_pjrt_impl_client_buffer_empty, 4},
     {"_pjrt_impl_buffer_to_raw", (DL_FUNC) &_pjrt_impl_buffer_to_raw, 3},
     {"_pjrt_impl_buffer_copy_to_device", (DL_FUNC) &_pjrt_impl_buffer_copy_to_device, 4},
+    {"_pjrt_impl_buffer_delete", (DL_FUNC) &_pjrt_impl_buffer_delete, 1},
     {"_pjrt_impl_client_platform", (DL_FUNC) &_pjrt_impl_client_platform, 1},
     {"_pjrt_impl_client_devices", (DL_FUNC) &_pjrt_impl_client_devices, 1},
     {"_pjrt_impl_buffer_elt_type", (DL_FUNC) &_pjrt_impl_buffer_elt_type, 1},

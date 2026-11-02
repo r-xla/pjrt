@@ -36,7 +36,10 @@ const void* carrier_dataptr_or_null(SEXP x) {
 SEXP carrier_duplicate(SEXP x, Rboolean) { return x; }
 
 // A donated buffer has no data to write; it serializes as NULL and loads as a
-// buffer without data.
+// buffer without data. A deleted buffer still has its handle, so it goes on to
+// buffer_serialized_state(), whose read raises: its data was dropped on
+// request, and an object saved with it would only fail when next loaded and
+// used.
 SEXP carrier_serialized_state(SEXP x) {
   SEXP xptr = R_altrep_data1(x);
   if (xptr == R_NilValue) return R_NilValue;
