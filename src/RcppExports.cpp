@@ -313,6 +313,23 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// impl_client_buffer_adopt
+SEXP impl_client_buffer_adopt(Rcpp::XPtr<rpjrt::PJRTClient> client, Rcpp::XPtr<rpjrt::PJRTDevice> device, SEXP mem, double bytes, SEXP release, std::vector<int64_t> dims, std::string dtype);
+RcppExport SEXP _pjrt_impl_client_buffer_adopt(SEXP clientSEXP, SEXP deviceSEXP, SEXP memSEXP, SEXP bytesSEXP, SEXP releaseSEXP, SEXP dimsSEXP, SEXP dtypeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::XPtr<rpjrt::PJRTClient> >::type client(clientSEXP);
+    Rcpp::traits::input_parameter< Rcpp::XPtr<rpjrt::PJRTDevice> >::type device(deviceSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mem(memSEXP);
+    Rcpp::traits::input_parameter< double >::type bytes(bytesSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type release(releaseSEXP);
+    Rcpp::traits::input_parameter< std::vector<int64_t> >::type dims(dimsSEXP);
+    Rcpp::traits::input_parameter< std::string >::type dtype(dtypeSEXP);
+    rcpp_result_gen = Rcpp::wrap(impl_client_buffer_adopt(client, device, mem, bytes, release, dims, dtype));
+    return rcpp_result_gen;
+END_RCPP
+}
 // impl_client_buffer_empty
 SEXP impl_client_buffer_empty(Rcpp::XPtr<rpjrt::PJRTClient> client, Rcpp::XPtr<rpjrt::PJRTDevice> device, std::vector<int64_t> dims, std::string dtype);
 RcppExport SEXP _pjrt_impl_client_buffer_empty(SEXP clientSEXP, SEXP deviceSEXP, SEXP dimsSEXP, SEXP dtypeSEXP) {
@@ -352,6 +369,16 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type cross_client(cross_clientSEXP);
     rcpp_result_gen = Rcpp::wrap(impl_buffer_copy_to_device(buffer_sexp, device, dst_client, cross_client));
     return rcpp_result_gen;
+END_RCPP
+}
+// impl_buffer_delete
+void impl_buffer_delete(SEXP buffer_sexp);
+RcppExport SEXP _pjrt_impl_buffer_delete(SEXP buffer_sexpSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type buffer_sexp(buffer_sexpSEXP);
+    impl_buffer_delete(buffer_sexp);
+    return R_NilValue;
 END_RCPP
 }
 // impl_client_platform
@@ -614,6 +641,37 @@ BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     rcpp_result_gen = Rcpp::wrap(impl_test_buffer_aliases_keepalive(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// impl_test_adopted_alloc
+SEXP impl_test_adopted_alloc(Rcpp::RawVector data);
+RcppExport SEXP _pjrt_impl_test_adopted_alloc(SEXP dataSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::RawVector >::type data(dataSEXP);
+    rcpp_result_gen = Rcpp::wrap(impl_test_adopted_alloc(data));
+    return rcpp_result_gen;
+END_RCPP
+}
+// impl_test_adopted_release
+SEXP impl_test_adopted_release();
+RcppExport SEXP _pjrt_impl_test_adopted_release() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(impl_test_adopted_release());
+    return rcpp_result_gen;
+END_RCPP
+}
+// impl_test_adopted_live
+int impl_test_adopted_live();
+RcppExport SEXP _pjrt_impl_test_adopted_live() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(impl_test_adopted_live());
     return rcpp_result_gen;
 END_RCPP
 }
@@ -942,9 +1000,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_pjrt_impl_client_program_compile", (DL_FUNC) &_pjrt_impl_client_program_compile, 6},
     {"_pjrt_impl_loaded_executable_device", (DL_FUNC) &_pjrt_impl_loaded_executable_device, 1},
     {"_pjrt_impl_client_buffer_from_raw", (DL_FUNC) &_pjrt_impl_client_buffer_from_raw, 6},
+    {"_pjrt_impl_client_buffer_adopt", (DL_FUNC) &_pjrt_impl_client_buffer_adopt, 7},
     {"_pjrt_impl_client_buffer_empty", (DL_FUNC) &_pjrt_impl_client_buffer_empty, 4},
     {"_pjrt_impl_buffer_to_raw", (DL_FUNC) &_pjrt_impl_buffer_to_raw, 3},
     {"_pjrt_impl_buffer_copy_to_device", (DL_FUNC) &_pjrt_impl_buffer_copy_to_device, 4},
+    {"_pjrt_impl_buffer_delete", (DL_FUNC) &_pjrt_impl_buffer_delete, 1},
     {"_pjrt_impl_client_platform", (DL_FUNC) &_pjrt_impl_client_platform, 1},
     {"_pjrt_impl_client_devices", (DL_FUNC) &_pjrt_impl_client_devices, 1},
     {"_pjrt_impl_buffer_elt_type", (DL_FUNC) &_pjrt_impl_buffer_elt_type, 1},
@@ -969,6 +1029,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_pjrt_impl_test_enqueue_release", (DL_FUNC) &_pjrt_impl_test_enqueue_release, 1},
     {"_pjrt_impl_test_buffer_keepalive", (DL_FUNC) &_pjrt_impl_test_buffer_keepalive, 1},
     {"_pjrt_impl_test_buffer_aliases_keepalive", (DL_FUNC) &_pjrt_impl_test_buffer_aliases_keepalive, 1},
+    {"_pjrt_impl_test_adopted_alloc", (DL_FUNC) &_pjrt_impl_test_adopted_alloc, 1},
+    {"_pjrt_impl_test_adopted_release", (DL_FUNC) &_pjrt_impl_test_adopted_release, 0},
+    {"_pjrt_impl_test_adopted_live", (DL_FUNC) &_pjrt_impl_test_adopted_live, 0},
     {"_pjrt_impl_loaded_executable_aliases", (DL_FUNC) &_pjrt_impl_loaded_executable_aliases, 1},
     {"_pjrt_impl_loaded_executable_execute", (DL_FUNC) &_pjrt_impl_loaded_executable_execute, 3},
     {"_pjrt_impl_client_buffer_from_integer", (DL_FUNC) &_pjrt_impl_client_buffer_from_integer, 6},
