@@ -1945,6 +1945,86 @@ module @double_inplace {
   })
 })
 
+describe("pjrt_buffer_delete()", {
+  deleted <- "called on deleted or donated buffer"
+  double_mlir <- r"(
+func.func @main(%x: tensor<2xf32>) -> tensor<2xf32> {
+  %out = stablehlo.add %x, %x : tensor<2xf32>
+  return %out : tensor<2xf32>
+}
+)"
+
+  it("refuses every later use, metadata read before it included", {
+    exec <- pjrt_compile(pjrt_program(src = double_mlir, format = "mlir"))
+    x <- pjrt_buffer(c(1, 2), dtype = "f32")
+    expect_equal(as_array(pjrt_execute(exec, x)), array(c(2, 4), 2L))
+    expect_identical(shape(x), 2L)
+    pjrt_buffer_delete(x)
+    expect_error(as_array(x), deleted)
+    expect_error(shape(x), deleted)
+    expect_error(pjrt_execute(exec, x), deleted)
+  })
+
+  it("does nothing on a deleted or donated buffer", {
+    buf <- pjrt_buffer(c(1, 2, 3))
+    pjrt_buffer_delete(buf)
+    expect_null(pjrt_buffer_delete(buf))
+    skip_if(!is_cpu())
+    aliasing_mlir <- r"(
+func.func @main(%x: tensor<2xf32> {tf.aliasing_output = 0 : i32}) -> tensor<2xf32> {
+  %out = stablehlo.add %x, %x : tensor<2xf32>
+  return %out : tensor<2xf32>
+}
+)"
+    exec <- pjrt_compile(pjrt_program(src = aliasing_mlir, format = "mlir"), device = "cpu")
+    x <- pjrt_buffer(c(1, 2), dtype = "f32")
+    out <- pjrt_execute(exec, x)
+    expect_null(pjrt_buffer_delete(x))
+    expect_equal(as_array(out), array(c(2, 4), 2L))
+  })
+
+  it("leaves a running execution correct", {
+    n <- 1000L
+    mlir <- gsub(
+      "TYPE",
+      sprintf("tensor<%1$dx%1$dxf32>", n),
+      "func.func @main(%x: TYPE) -> TYPE {
+         %out = stablehlo.dot_general %x, %x, contracting_dims = [1] x [0] : (TYPE, TYPE) -> TYPE
+         return %out : TYPE
+       }"
+    )
+    exec <- pjrt_compile(pjrt_program(src = mlir, format = "mlir"))
+    data <- matrix(stats::runif(n^2), n, n)
+    want <- as_array(pjrt_execute(exec, pjrt_buffer(data, dtype = "f32")))
+    x <- pjrt_buffer(data, dtype = "f32")
+    out <- pjrt_execute(exec, x)
+    pjrt_buffer_delete(x)
+    # XLA's CPU dot need not repeat bit for bit across runs; a read of freed
+    # memory would be far off, not a rounding step away
+    expect_equal(as_array(out), want, tolerance = 1e-5)
+  })
+
+  it("leaves the buffer to the finalizer", {
+    buf <- pjrt_buffer(c(1, 2, 3))
+    pjrt_buffer_delete(buf)
+    rm(buf)
+    gc()
+    expect_equal(as_array(pjrt_buffer(c(1, 2))), array(c(1, 2), 2L))
+  })
+
+  it("makes serializing the buffer an error", {
+    buf <- pjrt_buffer(c(1, 2, 3))
+    pjrt_buffer_delete(buf)
+    expect_error(serialize(buf, NULL), deleted)
+  })
+
+  it("deletes a buffer that was unserialized and not yet used", {
+    buf <- unserialize(serialize(pjrt_buffer(c(1, 2, 3)), NULL))
+    pjrt_buffer_delete(buf)
+    expect_error(as_array(buf), deleted)
+  })
+})
+
 describe("PJRTBuffer", {
   it("is identical only to itself", {
     buf <- pjrt_buffer(c(1, 2, 3))

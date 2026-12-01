@@ -796,6 +796,11 @@ SEXP impl_buffer_copy_to_device(SEXP buffer_sexp,
 }
 
 // [[Rcpp::export()]]
+void impl_buffer_delete(SEXP buffer_sexp) {
+  rpjrt::as_buffer(buffer_sexp)->delete_memory();
+}
+
+// [[Rcpp::export()]]
 std::string impl_client_platform(Rcpp::XPtr<rpjrt::PJRTClient> client) {
   return client->platform();
 }

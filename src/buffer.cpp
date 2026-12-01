@@ -96,7 +96,7 @@ PJRTBuffer::PJRTBuffer(PJRTHandle<PJRT_Buffer> buffer,
     : api(std::move(api)), buffer(std::move(buffer)) {}
 
 PJRT_Buffer *PJRTBuffer::checked_buffer() const {
-  if (this->buffer == nullptr) {
+  if (this->buffer == nullptr || this->deleted_) {
     Rcpp::stop("called on deleted or donated buffer");
   }
   return this->buffer.get();
@@ -110,7 +110,7 @@ PJRTBuffer::~PJRTBuffer() {
 }
 
 const std::vector<int64_t> &PJRTBuffer::dimensions() {
-  if (!meta_cached_) cache_meta();
+  read_meta();
   return cached_dims_;
 }
 
@@ -133,7 +133,7 @@ std::unique_ptr<PJRTBufferMemoryLayout> PJRTBuffer::memory_layout() {
 }
 
 PJRT_Buffer_Type PJRTBuffer::element_type() {
-  if (!meta_cached_) cache_meta();
+  read_meta();
   return cached_type_;
 }
 
@@ -171,8 +171,15 @@ void PJRTBuffer::cache_meta() {
   meta_cached_ = true;
 }
 
-PJRT_Device *PJRTBuffer::device_ptr() {
+// The check comes first: without it the memo would hand a buffer that has no
+// memory on to its caller, and every Execute input passes through device_ptr().
+void PJRTBuffer::read_meta() {
+  checked_buffer();
   if (!meta_cached_) cache_meta();
+}
+
+PJRT_Device *PJRTBuffer::device_ptr() {
+  read_meta();
   return cached_device_;
 }
 
@@ -240,6 +247,15 @@ std::unique_ptr<PJRTBuffer> PJRTBuffer::copy_to_device(PJRTDevice &dst_device) {
   check_err(this->api.get(), this->api->PJRT_Buffer_CopyToDevice_(&args));
   return std::make_unique<PJRTBuffer>(
       make_pjrt_handle(this->api.get(), args.dst_buffer), this->api);
+}
+
+void PJRTBuffer::delete_memory() {
+  if (this->buffer == nullptr || this->deleted_) return;
+  PJRT_Buffer_Delete_Args args{};
+  args.struct_size = PJRT_Buffer_Delete_Args_STRUCT_SIZE;
+  args.buffer = this->buffer.get();
+  check_err(this->api.get(), this->api->PJRT_Buffer_Delete_(&args));
+  this->deleted_ = true;
 }
 
 bool PJRTBuffer::is_deleted() {

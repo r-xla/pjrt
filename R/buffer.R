@@ -781,6 +781,40 @@ copy_buffer <- function(buffer, device) {
   impl_buffer_copy_to_device(buffer, device, dst_client, cross_client)
 }
 
+#' @title Delete a Buffer's Memory
+#' @description
+#' Frees the memory of a [`PJRTBuffer`][pjrt_buffer] now, instead of when R
+#' collects the buffer. This matters for memory R cannot see: R's garbage
+#' collector has no reason to run while a device fills up.
+#'
+#' The memory goes once the operations using the buffer have completed, so a
+#' buffer can be deleted while an execution still reads it.
+#'
+#' Any later use of `x` is an error, including serializing it in format version
+#' 3, which differs from a buffer that was donated to an execution: that one
+#' serializes and loads without data. Version 2 has no hook, so a deleted buffer
+#' writes and fails when loaded. Deleting a deleted or donated buffer does
+#' nothing.
+#'
+#' The bytes of a CPU buffer made by [`pjrt_buffer()`] or [`pjrt_empty()`] are
+#' an R vector, so only R's garbage collector can free them: `x` keeps them until
+#' it is collected. Outputs of [`pjrt_execute()`] that were not donated into such
+#' a vector, and buffers on other devices, are freed here.
+#'
+#' @param x (`PJRTBuffer`)\cr
+#'   The buffer.
+#' @return `NULL`, invisibly.
+#' @examplesIf plugins_downloaded()
+#' buf <- pjrt_buffer(c(1, 2, 3))
+#' pjrt_buffer_delete(buf)
+#' try(as_array(buf))
+#' @export
+pjrt_buffer_delete <- function(x) {
+  check_buffer(x)
+  impl_buffer_delete(x)
+  invisible(NULL)
+}
+
 #' Gets the memory of a Pjrt buffer
 #' @noRd
 pjrt_memory <- function(buffer) {
