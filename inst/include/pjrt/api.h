@@ -7,11 +7,14 @@
 // symbols. So pjrt registers a few C entry points with R_RegisterCCallable,
 // and this header wraps each one in a stub that resolves it on first use.
 //
-// Usage: add pjrt to Imports and LinkingTo, import something from pjrt in
-// your NAMESPACE (for example `importFrom(pjrt, pjrt_client)`), include this
-// header, and call pjrt_c_api_init() once from R_init_<yourpkg>. The NAMESPACE
-// import is what makes R load pjrt, which registers the interface, before your
-// package's DLL; Imports in DESCRIPTION alone does not.
+// Usage: add pjrt to Imports and LinkingTo, include this header, and call
+// pjrt_c_api_init() once pjrt is loaded and before the first other call. pjrt
+// registers the interface when it loads, and Imports in DESCRIPTION alone does
+// not load it before your package. Either import something from pjrt in your
+// NAMESPACE (for example `importFrom(pjrt, pjrt_client)`) and call
+// pjrt_c_api_init() from R_init_<yourpkg>, or call it on first use, after your
+// R code has used pjrt. The second keeps pjrt out of processes that load your
+// package but never use it.
 //
 // Only C types cross: SEXP, const char*, int, and the PJRT C API's own types
 // from <xla/pjrt/c/pjrt_c_api.h>, which pjrt ships and this header includes.
