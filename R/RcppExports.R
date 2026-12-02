@@ -233,6 +233,18 @@ impl_client_buffer_from_double <- function(client, device, data, dims, dtype, ro
     .Call(`_pjrt_impl_client_buffer_from_double`, client, device, data, dims, dtype, row_major)
 }
 
+impl_capi_versions <- function() {
+    .Call(`_pjrt_impl_capi_versions`)
+}
+
+impl_capi_errors <- function(client, other) {
+    .Call(`_pjrt_impl_capi_errors`, client, other)
+}
+
+impl_capi_buffer_f32 <- function(client, device, data, dims) {
+    .Call(`_pjrt_impl_capi_buffer_f32`, client, device, data, dims)
+}
+
 impl_tree_build <- function(x, is_leaf = NULL) {
     .Call(`_pjrt_impl_tree_build`, x, is_leaf)
 }

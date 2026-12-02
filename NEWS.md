@@ -8,6 +8,12 @@
 
 ## New features
 
+* A C interface for other packages' native code, in
+  `inst/include/pjrt/api.h` (`LinkingTo: pjrt`). It gives the PJRT C API,
+  client and device behind pjrt's objects, and wraps a `PJRT_Buffer` that the
+  caller made through that API in a pjrt buffer object. A package can then
+  make buffers over memory it manages itself, such as zero-copy views of its
+  own host memory, without pjrt holding that memory.
 * `device_attributes()` returns the attributes a plugin reports for a device,
   such as the `compute_capability` of a CUDA device.
 * The `geqrf`, `orgqr`, `lu`, `svd` and `eigh` custom calls take a batch of

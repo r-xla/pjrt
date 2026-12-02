@@ -705,6 +705,42 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// impl_capi_versions
+Rcpp::List impl_capi_versions();
+RcppExport SEXP _pjrt_impl_capi_versions() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(impl_capi_versions());
+    return rcpp_result_gen;
+END_RCPP
+}
+// impl_capi_errors
+Rcpp::List impl_capi_errors(SEXP client, SEXP other);
+RcppExport SEXP _pjrt_impl_capi_errors(SEXP clientSEXP, SEXP otherSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type client(clientSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type other(otherSEXP);
+    rcpp_result_gen = Rcpp::wrap(impl_capi_errors(client, other));
+    return rcpp_result_gen;
+END_RCPP
+}
+// impl_capi_buffer_f32
+SEXP impl_capi_buffer_f32(SEXP client, SEXP device, std::vector<double> data, std::vector<int64_t> dims);
+RcppExport SEXP _pjrt_impl_capi_buffer_f32(SEXP clientSEXP, SEXP deviceSEXP, SEXP dataSEXP, SEXP dimsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type client(clientSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type device(deviceSEXP);
+    Rcpp::traits::input_parameter< std::vector<double> >::type data(dataSEXP);
+    Rcpp::traits::input_parameter< std::vector<int64_t> >::type dims(dimsSEXP);
+    rcpp_result_gen = Rcpp::wrap(impl_capi_buffer_f32(client, device, data, dims));
+    return rcpp_result_gen;
+END_RCPP
+}
 // impl_tree_build
 SEXP impl_tree_build(SEXP x, SEXP is_leaf);
 RcppExport SEXP _pjrt_impl_tree_build(SEXP xSEXP, SEXP is_leafSEXP) {
@@ -975,6 +1011,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_pjrt_impl_client_buffer_from_integer64", (DL_FUNC) &_pjrt_impl_client_buffer_from_integer64, 6},
     {"_pjrt_impl_client_buffer_from_logical", (DL_FUNC) &_pjrt_impl_client_buffer_from_logical, 6},
     {"_pjrt_impl_client_buffer_from_double", (DL_FUNC) &_pjrt_impl_client_buffer_from_double, 6},
+    {"_pjrt_impl_capi_versions", (DL_FUNC) &_pjrt_impl_capi_versions, 0},
+    {"_pjrt_impl_capi_errors", (DL_FUNC) &_pjrt_impl_capi_errors, 2},
+    {"_pjrt_impl_capi_buffer_f32", (DL_FUNC) &_pjrt_impl_capi_buffer_f32, 4},
     {"_pjrt_impl_tree_build", (DL_FUNC) &_pjrt_impl_tree_build, 2},
     {"_pjrt_impl_tree_build_flatten", (DL_FUNC) &_pjrt_impl_tree_build_flatten, 2},
     {"_pjrt_impl_tree_unflatten", (DL_FUNC) &_pjrt_impl_tree_unflatten, 2},
@@ -998,10 +1037,12 @@ static const R_CallMethodDef CallEntries[] = {
 };
 
 void register_buffer_altrep(DllInfo* dll);
+void pjrt_register_c_api(DllInfo *dll);
 void register_host_array_altrep(DllInfo* dll);
 RcppExport void R_init_pjrt(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
     register_buffer_altrep(dll);
+    pjrt_register_c_api(dll);
     register_host_array_altrep(dll);
 }
