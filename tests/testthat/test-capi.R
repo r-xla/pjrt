@@ -23,27 +23,42 @@ test_that("C entry points return a sentinel and a message on a wrong argument", 
   expect_true(res$cleared)
 })
 
-test_that("a buffer made through the C interface is a pjrt buffer", {
+test_that("a buffer made through the C interface is a pjrt buffer on every device", {
   client <- pjrt_client()
-  device <- devices(client)[[1L]]
   x <- c(1.5, -2, 3.25, 4, 0, 6)
-  buf <- impl_capi_buffer_f32(client, device, x, c(6L))
-  expect_s3_class(buf, "PJRTBuffer")
-  expect_equal(dtype(buf), xlamisc::as_dtype("f32"))
-  expect_identical(shape(buf), 6L)
-  expect_equal(device(buf), device)
-  expect_identical(as_array(buf), array(x, 6L))
-
   src <- r"(
 func.func @main(%x: tensor<6xf32>) -> tensor<6xf32> {
   %0 = stablehlo.add %x, %x : tensor<6xf32>
   return %0 : tensor<6xf32>
 }
 )"
-  exe <- pjrt_compile(pjrt_program(src), device = device)
-  expect_identical(as_array(pjrt_execute(exe, buf)), array(2 * x, 6L))
+  for (device in devices(client)) {
+    buf <- impl_capi_buffer_f32(client, device, x, 6L)
+    expect_s3_class(buf, "PJRTBuffer")
+    expect_equal(dtype(buf), xlamisc::as_dtype("f32"))
+    expect_identical(shape(buf), 6L)
+    expect_equal(device(buf), device)
+    expect_identical(as_array(buf), array(x, 6L))
+
+    exe <- pjrt_compile(pjrt_program(src), device = device)
+    expect_identical(as_array(pjrt_execute(exe, buf)), array(2 * x, 6L))
+  }
 
   rm(buf)
   gc()
   succeed()
+})
+
+test_that("a buffer made through the C interface copies to other devices", {
+  client <- pjrt_client()
+  devs <- devices(client)
+  targets <- c(devs[-1L], if (is_cuda()) list(pjrt_device("cpu:0")))
+  skip_if(length(targets) == 0L, "no other device")
+  x <- c(1.5, -2, 3.25, 4, 0, 6)
+  buf <- impl_capi_buffer_f32(client, devs[[1L]], x, 6L)
+  for (target in targets) {
+    moved <- copy_buffer(buf, target)
+    expect_equal(device(moved), target)
+    expect_identical(as_array(moved), array(x, 6L))
+  }
 })
