@@ -10,6 +10,12 @@ elt_type(x)
 \item{x}{(\code{\link[=pjrt_buffer]{PJRTBuffer}})\cr
 Buffer.}
 }
+\value{
+(\code{PJRTElementType})\cr
+An external pointer of class \code{"PJRTElementType"} to the element type of
+the buffer's data, such as \code{"f32"} or \code{"i32"}. Convert it to a string
+with \code{\link[=as.character.PJRTElementType]{as.character()}}.
+}
 \description{
 Get the element type of a buffer.
 }
