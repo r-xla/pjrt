@@ -8,8 +8,8 @@
 
 ## New features
 
-* An experimental C interface for other packages' native code, in
-  `#include "pjrt/api.h"` (`LinkingTo: pjrt`). It gives the PJRT C API,
+* An experimental C interface for other packages' native code, in the header
+  `pjrt/api.h` (`Imports` and `LinkingTo: pjrt`). It gives the PJRT C API,
   client and device behind pjrt's objects, and wraps a `PJRT_Buffer` that the
   caller made through that API in a pjrt buffer object. A package can then
   make buffers over memory it manages itself, such as zero-copy views of its

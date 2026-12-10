@@ -1,10 +1,8 @@
 // pjrt's C interface for other packages: the implementations behind
 // inst/include/pjrt/api.h, which holds the contract, and their registration
-// with R.
-//
-// Only C types cross the interface: SEXP, int and the PJRT C API's own types.
-// None of these raises an R error or lets a C++ exception escape: either would
-// unwind through the caller's frames. A failure returns a sentinel.
+// with R. Only C types cross it. No C++ exception may escape, and no R error
+// but R's own out-of-memory error in pjrt_c_buffer_wrap(): either would unwind
+// through the caller's frames.
 
 // Rcpp.h first: it sets R_NO_REMAP before including R's headers.
 #include <Rcpp.h>
@@ -58,23 +56,28 @@ SEXP pjrt_c_buffer_wrap(SEXP client, PJRT_Buffer *buffer) {
   auto *wrapped = new (std::nothrow)
       rpjrt::PJRTBuffer(rpjrt::PJRTHandle<PJRT_Buffer>(), c->api);
   if (wrapped == nullptr) return R_NilValue;
-  // Ownership passes only now that nothing below can fail but R itself.
+  SEXP out = rpjrt::wrap_buffer(std::unique_ptr<rpjrt::PJRTBuffer>(wrapped));
+  // Ownership passes last, so the caller keeps `buffer` on every failure,
+  // including an R error above; nothing here allocates, so `out` needs no
+  // protection.
   wrapped->buffer = rpjrt::make_pjrt_handle(c->api.get(), buffer);
-  return rpjrt::wrap_buffer(std::unique_ptr<rpjrt::PJRTBuffer>(wrapped));
+  return out;
 }
 
 }  // extern "C"
 
 // Casting each implementation to its typedef first makes a signature that
-// drifts from inst/include/pjrt/api.h a compile error.
-#define PJRT_C_REGISTER(name) \
-  R_RegisterCCallable(        \
-      "pjrt", #name, reinterpret_cast<DL_FUNC>(static_cast<name##_ft>(&name)))
+// drifts from inst/include/pjrt/api.h a compile error; void (*)(void) between
+// the casts keeps -Wcast-function-type quiet.
+#define PJRT_C_REGISTER(name)    \
+  R_RegisterCCallable(           \
+      "pjrt", #name,             \
+      reinterpret_cast<DL_FUNC>( \
+          reinterpret_cast<void (*)(void)>(static_cast<name##_ft>(&name))))
 
 // Called from R_init_pjrt, which Rcpp attributes generates.
 // [[Rcpp::init]]
-void pjrt_register_c_api(DllInfo *dll) {
-  (void)dll;
+void pjrt_register_c_api(DllInfo *) {
   PJRT_C_REGISTER(pjrt_c_api_version);
   PJRT_C_REGISTER(pjrt_c_client_api);
   PJRT_C_REGISTER(pjrt_c_client);

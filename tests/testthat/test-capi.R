@@ -1,28 +1,45 @@
 # The C interface in inst/include/pjrt/api.h, called through the stubs another
-# package uses (src/test-capi.cpp).
+# package uses (src/capi_test.cpp).
 
 lend <- function(client, device, x, wrap_client = client) {
-  impl_capi_lend_f32(client, device, x, tolower(platform(client)) == "cpu", wrap_client)
+  alias <- tolower(platform(client)) == "cpu"
+  impl_test_capi_lend_f32(client, device, x, alias, wrap_client)
 }
 
 # Lent memory comes back through PJRT's events, which may fire on its threads.
 expect_lent <- function(n) {
-  for (i in 1:100) {
-    if (impl_capi_live_blocks() == n) {
+  for (i in 1:1000) {
+    if (impl_test_capi_live_blocks() == n) {
       break
     }
     Sys.sleep(0.01)
   }
-  expect_identical(impl_capi_live_blocks(), n)
+  expect_identical(impl_test_capi_live_blocks(), n)
 }
+
+test_that("pjrt_c_api_init() accepts the installed pjrt", {
+  expect_null(impl_test_capi_init())
+})
 
 test_that("each entry point refuses an object it does not take", {
   client <- pjrt_client()
-  # an R NULL, a pjrt object of another class, and a client that went through
-  # serialization, which leaves its address NULL
-  others <- list(NULL, pjrt_buffer(1), unserialize(serialize(client, NULL)))
+  refused <- c(
+    client_api = TRUE,
+    client = TRUE,
+    device = TRUE,
+    null_buffer = TRUE,
+    accepts_client = TRUE
+  )
+  others <- list(
+    NULL,
+    pjrt_buffer(1),
+    structure(list(), class = c("PJRTClient", "PJRTDevice")),
+    # serialization leaves an object's address NULL
+    unserialize(serialize(client, NULL)),
+    unserialize(serialize(devices(client)[[1L]], NULL))
+  )
   for (other in others) {
-    expect_true(all(impl_capi_refuses(client, other)))
+    expect_identical(impl_test_capi_refuses(client, other), refused)
   }
 })
 
@@ -56,9 +73,12 @@ test_that("a refused wrap leaves the buffer with its caller", {
   client <- pjrt_client("cpu")
   gc()
   expect_lent(0L)
-  # the caller destroys the buffer: a pjrt that also owned it would destroy it
-  # a second time at the next collection
-  expect_null(lend(client, devices(client)[[1L]], 1, wrap_client = pjrt_buffer(1)))
+  unwrapped <- lend(client, devices(client)[[1L]], 1, wrap_client = pjrt_buffer(1))
+  expect_false(inherits(unwrapped, "PJRTBuffer"))
+  # pjrt did not take it: the buffer, and so its lent memory, outlives a
+  # collection until its caller destroys it
   gc()
+  expect_lent(1L)
+  impl_test_capi_destroy(client, unwrapped)
   expect_lent(0L)
 })

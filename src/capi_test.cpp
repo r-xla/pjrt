@@ -1,10 +1,10 @@
-// Tests for pjrt's C interface (inst/include/pjrt/api.h).
+// Test helpers for pjrt's C interface (inst/include/pjrt/api.h), exported for
+// tests/testthat/test-capi.R; not part of pjrt's R API.
 //
 // This file includes the header as another package does, without
 // PJRT_C_API_IMPLEMENTATION, so every call goes through a stub and
 // R_GetCCallable: the tests cover the registration and the header as well as
-// the implementations in capi.cpp. Exported for tests/testthat/test-capi.R;
-// not part of pjrt's R API.
+// the implementations in capi.cpp.
 
 #include <Rcpp.h>
 
@@ -24,7 +24,7 @@ std::atomic<int> live_blocks{0};
 
 struct Lent {
   const PJRT_Api *api;
-  void *memory;
+  void *block;
 };
 
 void destroy_error(const PJRT_Api *api, PJRT_Error *error) {
@@ -57,18 +57,21 @@ void destroy_buffer(const PJRT_Api *api, PJRT_Buffer *buffer) {
 void give_back(PJRT_Error *error, void *arg) {
   auto *lent = static_cast<Lent *>(arg);
   if (error != nullptr) destroy_error(lent->api, error);
-  std::free(lent->memory);
+  std::free(lent->block);
   delete lent;
   --live_blocks;
 }
 
 }  // namespace
 
+// Called where an R error is safe: no destructors are live here.
+// [[Rcpp::export(rng = false)]]
+void impl_test_capi_init() { pjrt_c_api_init(); }
+
 // Each entry point refuses `other`, wrap refuses a NULL buffer, and a client
 // is accepted.
 // [[Rcpp::export]]
-Rcpp::LogicalVector impl_capi_refuses(SEXP client, SEXP other) {
-  pjrt_c_api_init();
+Rcpp::LogicalVector impl_test_capi_refuses(SEXP client, SEXP other) {
   return Rcpp::LogicalVector::create(
       Rcpp::Named("client_api") = pjrt_c_client_api(other) == nullptr,
       Rcpp::Named("client") = pjrt_c_client(other) == nullptr,
@@ -82,21 +85,24 @@ Rcpp::LogicalVector impl_capi_refuses(SEXP client, SEXP other) {
 // made through `client`'s PJRT C API over host memory lent to PJRT (aliased
 // when `alias`, copied once otherwise), handed to pjrt through `wrap_client`.
 // The memory comes back through the buffer's done_with_host_buffer event. If
-// the wrap fails, the buffer is still ours: destroy it and return NULL.
+// the wrap is refused the buffer is still ours: return it, unwrapped, in an
+// external pointer without a finalizer.
 // [[Rcpp::export]]
-SEXP impl_capi_lend_f32(SEXP client, SEXP device, std::vector<double> data,
-                        bool alias, SEXP wrap_client) {
-  pjrt_c_api_init();
+SEXP impl_test_capi_lend_f32(SEXP client, SEXP device, std::vector<double> data,
+                             bool alias, SEXP wrap_client) {
   const PJRT_Api *api = pjrt_c_client_api(client);
   PJRT_Client *pjrt_client = pjrt_c_client(client);
   PJRT_Device *pjrt_device = pjrt_c_device(device);
   if (api == nullptr || pjrt_client == nullptr || pjrt_device == nullptr) {
     Rcpp::stop("expected a PJRTClient and a PJRTDevice");
   }
-  // Aliasing needs 64-byte alignment, and aligned_alloc a size it divides.
-  const size_t bytes = (data.size() * sizeof(float) + 63) / 64 * 64;
-  auto *memory = static_cast<float *>(std::aligned_alloc(64, bytes));
-  if (memory == nullptr) Rcpp::stop("out of memory");
+  // Aliasing needs 64-byte alignment: over-allocate and round up, as pjrt
+  // does for its own CPU buffers.
+  void *block = std::malloc(data.size() * sizeof(float) + 63);
+  if (block == nullptr) Rcpp::stop("out of memory");
+  auto *memory =
+      reinterpret_cast<float *>((reinterpret_cast<std::uintptr_t>(block) + 63) &
+                                ~static_cast<std::uintptr_t>(63));
   std::copy(data.begin(), data.end(), memory);
   const int64_t dims[] = {static_cast<int64_t>(data.size())};
 
@@ -113,7 +119,7 @@ SEXP impl_capi_lend_f32(SEXP client, SEXP device, std::vector<double> data,
   args.device = pjrt_device;
   PJRT_Error *error = api->PJRT_Client_BufferFromHostBuffer_(&args);
   if (error != nullptr) {
-    std::free(memory);
+    std::free(block);
     stop_on_error(api, error);
   }
   ++live_blocks;
@@ -121,7 +127,7 @@ SEXP impl_capi_lend_f32(SEXP client, SEXP device, std::vector<double> data,
   ready.struct_size = PJRT_Event_OnReady_Args_STRUCT_SIZE;
   ready.event = args.done_with_host_buffer;
   ready.callback = give_back;
-  ready.user_arg = new Lent{api, memory};
+  ready.user_arg = new Lent{api, block};
   stop_on_error(api, api->PJRT_Event_OnReady_(&ready));
   PJRT_Event_Destroy_Args event{};
   event.struct_size = PJRT_Event_Destroy_Args_STRUCT_SIZE;
@@ -133,16 +139,26 @@ SEXP impl_capi_lend_f32(SEXP client, SEXP device, std::vector<double> data,
     pointer.struct_size = PJRT_Buffer_UnsafePointer_Args_STRUCT_SIZE;
     pointer.buffer = args.buffer;
     stop_on_error(api, api->PJRT_Buffer_UnsafePointer_(&pointer));
-    if (pointer.buffer_pointer != reinterpret_cast<uintptr_t>(memory)) {
+    if (pointer.buffer_pointer != reinterpret_cast<std::uintptr_t>(memory)) {
       destroy_buffer(api, args.buffer);
       Rcpp::stop("PJRT copied the memory instead of aliasing it");
     }
   }
 
   SEXP out = pjrt_c_buffer_wrap(wrap_client, args.buffer);
-  if (out == R_NilValue) destroy_buffer(api, args.buffer);
+  if (out == R_NilValue) {
+    return R_MakeExternalPtr(args.buffer, R_NilValue, R_NilValue);
+  }
   return out;
 }
 
+// Destroys a buffer that a refused wrap left with its caller.
 // [[Rcpp::export]]
-int impl_capi_live_blocks() { return live_blocks; }
+void impl_test_capi_destroy(SEXP client, SEXP unwrapped) {
+  destroy_buffer(pjrt_c_client_api(client),
+                 static_cast<PJRT_Buffer *>(R_ExternalPtrAddr(unwrapped)));
+  R_ClearExternalPtr(unwrapped);
+}
+
+// [[Rcpp::export]]
+int impl_test_capi_live_blocks() { return live_blocks; }
