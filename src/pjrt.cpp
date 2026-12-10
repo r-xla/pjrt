@@ -795,9 +795,12 @@ SEXP impl_buffer_copy_to_device(SEXP buffer_sexp,
   return rpjrt::wrap_buffer(std::move(new_buf));
 }
 
+// PJRT_Buffer_Destroy deletes the buffer as PJRT_Buffer_Delete would, so its
+// memory goes once pending operations finish. The null handle left behind is
+// the donated state: every later use raises, and deleting again does nothing.
 // [[Rcpp::export()]]
 void impl_buffer_delete(SEXP buffer_sexp) {
-  rpjrt::as_buffer(buffer_sexp)->delete_memory();
+  rpjrt::as_buffer(buffer_sexp)->buffer.reset();
 }
 
 // [[Rcpp::export()]]

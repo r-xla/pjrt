@@ -781,38 +781,26 @@ copy_buffer <- function(buffer, device) {
   impl_buffer_copy_to_device(buffer, device, dst_client, cross_client)
 }
 
-#' @title Delete a Buffer's Memory
+#' @title Delete a Buffer
 #' @description
-#' Frees the memory of a [`PJRTBuffer`][pjrt_buffer] now, instead of when R
-#' collects the buffer. This matters for memory R cannot see: R's garbage
-#' collector has no reason to run while a device fills up.
+#' Frees a buffer's memory without waiting for R to collect the buffer. Memory
+#' that a running execution still reads is freed once the execution completes.
 #'
-#' The memory goes once the operations using the buffer have completed, so a
-#' buffer can be deleted while an execution still reads it.
+#' Any later use of the buffer is an error, including through another reference
+#' to it, such as `copy_buffer(x, device(x))`. Deleting it again does nothing.
 #'
-#' Any later use of `x` is an error, including serializing it in format version
-#' 3, which differs from a buffer that was donated to an execution: that one
-#' serializes and loads without data. Version 2 has no hook, so a deleted buffer
-#' writes and fails when loaded. Deleting a deleted or donated buffer does
-#' nothing.
-#'
-#' The bytes of a CPU buffer made by [`pjrt_buffer()`] or [`pjrt_empty()`] are
-#' an R vector, so only R's garbage collector can free them: `x` keeps them until
-#' it is collected. Outputs of [`pjrt_execute()`] that were not donated into such
-#' a vector, and buffers on other devices, are freed here.
-#'
-#' @param x (`PJRTBuffer`)\cr
-#'   The buffer.
+#' On CPU, a buffer made by [`pjrt_buffer()`] or [`pjrt_empty()`] also holds an
+#' R vector, which is freed only when R collects `x`.
+#' @param x ([`PJRTBuffer`][pjrt_buffer])\cr
+#'   Buffer.
 #' @return `NULL`, invisibly.
-#' @examplesIf plugins_downloaded()
+#' @examplesIf plugins_downloaded("cpu")
 #' buf <- pjrt_buffer(c(1, 2, 3))
 #' pjrt_buffer_delete(buf)
 #' try(as_array(buf))
 #' @export
 pjrt_buffer_delete <- function(x) {
-  check_buffer(x)
   impl_buffer_delete(x)
-  invisible(NULL)
 }
 
 #' Gets the memory of a Pjrt buffer

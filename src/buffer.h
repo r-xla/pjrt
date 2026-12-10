@@ -51,7 +51,7 @@ class PJRTBuffer {
 
  public:
   PJRTBuffer(PJRTHandle<PJRT_Buffer> buffer, std::shared_ptr<PJRT_Api> api);
-  // Null once the buffer was donated to an Execute.
+  // Null once the buffer was donated to an Execute or deleted.
   PJRTHandle<PJRT_Buffer> buffer;
   ~PJRTBuffer();
   const std::vector<int64_t>& dimensions();
@@ -86,24 +86,14 @@ class PJRTBuffer {
   // impl_loaded_executable_execute). A null handle counts as deleted.
   bool is_deleted();
 
-  // Drop the buffer's device memory now rather than when R collects the
-  // buffer: PJRT_Buffer_Delete. The memory goes once the operations using it
-  // have completed, which can be after this returns. The handle stays, because
-  // it must still reach PJRT_Buffer_Destroy, so deleted_ is what turns away
-  // every later use (see checked_buffer()). A no-op on a buffer that is already
-  // deleted or was donated.
-  void delete_memory();
-
   // The raw addressable PJRT_Device* (unlike device(), which heap-allocates a
   // PJRTDevice wrapper). dtype, shape, and this device pointer are the buffer's
   // immutable metadata: element_type(), dimensions(), and device_ptr() read
   // them through the PJRT C API once and memoize (cache_meta), so repeated
-  // reads on the dispatch hot path skip the C API entirely. On a deleted or
-  // donated buffer all three raise, memoized or not.
+  // reads on the dispatch hot path skip the C API entirely.
   PJRT_Device* device_ptr();
 
  private:
-  bool deleted_ = false;
   bool meta_cached_ = false;
   PJRT_Buffer_Type cached_type_;
   std::vector<int64_t> cached_dims_;

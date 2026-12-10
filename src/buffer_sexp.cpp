@@ -35,11 +35,8 @@ const void* carrier_dataptr_or_null(SEXP x) {
 
 SEXP carrier_duplicate(SEXP x, Rboolean) { return x; }
 
-// A donated buffer has no data to write; it serializes as NULL and loads as a
-// buffer without data. A deleted buffer still has its handle, so it goes on to
-// buffer_serialized_state(), whose read raises: its data was dropped on
-// request, and an object saved with it would only fail when next loaded and
-// used.
+// A donated or deleted buffer has no data to write; it serializes as NULL and
+// loads as a buffer without data.
 SEXP carrier_serialized_state(SEXP x) {
   SEXP xptr = R_altrep_data1(x);
   if (xptr == R_NilValue) return R_NilValue;
@@ -64,8 +61,8 @@ void adopt_unserialized(SEXP x) {
   SEXP src = is_carrier(carrier) ? R_altrep_data1(carrier) : R_NilValue;
   if (src == R_NilValue || R_ExternalPtrAddr(src) == nullptr) {
     Rcpp::stop(
-        "The PJRTBuffer holds no data: it was serialized after being donated, "
-        "or with serialization format version 2");
+        "The PJRTBuffer holds no data: it was serialized after being donated "
+        "or deleted, or with serialization format version 2");
   }
   R_SetExternalPtrAddr(x, R_ExternalPtrAddr(src));
   R_ClearExternalPtr(src);

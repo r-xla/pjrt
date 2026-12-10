@@ -8,9 +8,8 @@
 
 ## New features
 
-* New `pjrt_buffer_delete()` frees a buffer's memory now, through
-  `PJRT_Buffer_Delete`, instead of when R collects the buffer. Any later use of
-  the buffer, including serializing it in format version 3, is an error.
+* `pjrt_buffer_delete()` frees a buffer's memory without waiting for R to
+  collect the buffer. Any later use of the buffer is an error.
 * `device_attributes()` returns the attributes a plugin reports for a device,
   such as the `compute_capability` of a CUDA device.
 * The `geqrf`, `orgqr`, `lu`, `svd` and `eigh` custom calls take a batch of
@@ -43,6 +42,9 @@
   instead of failing.
 * `as_array()` of a buffer without elements raises the error of the execution
   that produced it, instead of returning an empty array.
+* Executing a buffer that was donated to an earlier execution raises an error
+  instead of crashing R, and `shape()` and `elt_type()` of such a buffer raise
+  the same error instead of returning its old shape and type.
 
 ## Other
 
@@ -106,9 +108,6 @@
   program with input/output aliasing, no longer leaks the executable.
 * Bugfix: a buffer donated to an execution is freed instead of leaking its
   PJRT handle.
-* Bugfix: executing a buffer that was donated to an earlier execution raises an
-  error instead of crashing R. `shape()` and `elt_type()` of such a buffer raise
-  the same error, whether or not they were read before the donation.
 * Bugfix: the `gesdd`, `syevd`, `geqrf` and `orgqr` custom calls raise an error
   for a matrix whose LAPACK workspace exceeds the int range, instead of
   passing LAPACK a garbage workspace size.
