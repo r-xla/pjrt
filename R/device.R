@@ -31,8 +31,11 @@ pjrt_device <- function(device) {
 #' `device_memory_bytes_limit`. The set of attributes depends on the plugin.
 #' @param device (`PJRTDevice` | `character(1)`)\cr
 #'   The device, or a device specification such as `"cuda:0"`.
-#' @return named `list()`\cr
-#'   An integer attribute is an `integer` where it fits and a `double` otherwise.
+#' @return (named `list()`)\cr
+#'   One element per attribute, named after it. A string attribute is a
+#'   `character(1)`, a boolean a `logical(1)`, a float a `double(1)`, and an
+#'   integer or a list of integers an `integer` vector where the values fit and
+#'   a `double` vector otherwise. An attribute of a type pjrt does not know is `NA`.
 #' @examplesIf plugins_downloaded("cpu")
 #' device_attributes("cpu")
 #' @export

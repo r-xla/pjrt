@@ -11,8 +11,11 @@ device_attributes(device)
 The device, or a device specification such as \code{"cuda:0"}.}
 }
 \value{
-named \code{list()}\cr
-An integer attribute is an \code{integer} where it fits and a \code{double} otherwise.
+(named \code{list()})\cr
+One element per attribute, named after it. A string attribute is a
+\code{character(1)}, a boolean a \code{logical(1)}, a float a \code{double(1)}, and an
+integer or a list of integers an \code{integer} vector where the values fit and
+a \code{double} vector otherwise. An attribute of a type pjrt does not know is \code{NA}.
 }
 \description{
 Get the attributes the plugin reports for a device. A CUDA device reports,
