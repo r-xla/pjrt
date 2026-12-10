@@ -11,6 +11,62 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// impl_test_capi_init
+void impl_test_capi_init();
+RcppExport SEXP _pjrt_impl_test_capi_init() {
+BEGIN_RCPP
+    impl_test_capi_init();
+    return R_NilValue;
+END_RCPP
+}
+// impl_test_capi_refuses
+Rcpp::LogicalVector impl_test_capi_refuses(SEXP client, SEXP other);
+RcppExport SEXP _pjrt_impl_test_capi_refuses(SEXP clientSEXP, SEXP otherSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type client(clientSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type other(otherSEXP);
+    rcpp_result_gen = Rcpp::wrap(impl_test_capi_refuses(client, other));
+    return rcpp_result_gen;
+END_RCPP
+}
+// impl_test_capi_lend_f32
+SEXP impl_test_capi_lend_f32(SEXP client, SEXP device, std::vector<double> data, bool alias, SEXP wrap_client);
+RcppExport SEXP _pjrt_impl_test_capi_lend_f32(SEXP clientSEXP, SEXP deviceSEXP, SEXP dataSEXP, SEXP aliasSEXP, SEXP wrap_clientSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type client(clientSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type device(deviceSEXP);
+    Rcpp::traits::input_parameter< std::vector<double> >::type data(dataSEXP);
+    Rcpp::traits::input_parameter< bool >::type alias(aliasSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type wrap_client(wrap_clientSEXP);
+    rcpp_result_gen = Rcpp::wrap(impl_test_capi_lend_f32(client, device, data, alias, wrap_client));
+    return rcpp_result_gen;
+END_RCPP
+}
+// impl_test_capi_destroy
+void impl_test_capi_destroy(SEXP client, SEXP unwrapped);
+RcppExport SEXP _pjrt_impl_test_capi_destroy(SEXP clientSEXP, SEXP unwrappedSEXP) {
+BEGIN_RCPP
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type client(clientSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type unwrapped(unwrappedSEXP);
+    impl_test_capi_destroy(client, unwrapped);
+    return R_NilValue;
+END_RCPP
+}
+// impl_test_capi_live_blocks
+int impl_test_capi_live_blocks();
+RcppExport SEXP _pjrt_impl_test_capi_live_blocks() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    rcpp_result_gen = Rcpp::wrap(impl_test_capi_live_blocks());
+    return rcpp_result_gen;
+END_RCPP
+}
 // cpp_tests_enabled
 bool cpp_tests_enabled();
 RcppExport SEXP _pjrt_cpp_tests_enabled() {
@@ -917,6 +973,11 @@ END_RCPP
 RcppExport SEXP run_testthat_tests(SEXP);
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_pjrt_impl_test_capi_init", (DL_FUNC) &_pjrt_impl_test_capi_init, 0},
+    {"_pjrt_impl_test_capi_refuses", (DL_FUNC) &_pjrt_impl_test_capi_refuses, 2},
+    {"_pjrt_impl_test_capi_lend_f32", (DL_FUNC) &_pjrt_impl_test_capi_lend_f32, 5},
+    {"_pjrt_impl_test_capi_destroy", (DL_FUNC) &_pjrt_impl_test_capi_destroy, 2},
+    {"_pjrt_impl_test_capi_live_blocks", (DL_FUNC) &_pjrt_impl_test_capi_live_blocks, 0},
     {"_pjrt_cpp_tests_enabled", (DL_FUNC) &_pjrt_cpp_tests_enabled, 0},
     {"_pjrt_impl_dispatcher_create", (DL_FUNC) &_pjrt_impl_dispatcher_create, 10},
     {"_pjrt_impl_dispatcher_size", (DL_FUNC) &_pjrt_impl_dispatcher_size, 1},
@@ -998,10 +1059,12 @@ static const R_CallMethodDef CallEntries[] = {
 };
 
 void register_buffer_altrep(DllInfo* dll);
+void pjrt_register_c_api(DllInfo *);
 void register_host_array_altrep(DllInfo* dll);
 RcppExport void R_init_pjrt(DllInfo *dll) {
     R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
     R_useDynamicSymbols(dll, FALSE);
     register_buffer_altrep(dll);
+    pjrt_register_c_api(dll);
     register_host_array_altrep(dll);
 }
