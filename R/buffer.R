@@ -781,6 +781,28 @@ copy_buffer <- function(buffer, device) {
   impl_buffer_copy_to_device(buffer, device, dst_client, cross_client)
 }
 
+#' @title Delete a Buffer
+#' @description
+#' Frees a buffer's memory without waiting for R to collect the buffer. Memory
+#' that a running execution still reads is freed once the execution completes.
+#'
+#' Any later use of the buffer is an error, including through another reference
+#' to it, such as `copy_buffer(x, device(x))`. Deleting it again does nothing.
+#'
+#' On CPU, a buffer made by [`pjrt_buffer()`] or [`pjrt_empty()`] also holds an
+#' R vector, which is freed only when R collects `x`.
+#' @param x ([`PJRTBuffer`][pjrt_buffer])\cr
+#'   Buffer.
+#' @return `NULL`, invisibly.
+#' @examplesIf plugins_downloaded("cpu")
+#' buf <- pjrt_buffer(c(1, 2, 3))
+#' pjrt_buffer_delete(buf)
+#' try(as_array(buf))
+#' @export
+pjrt_buffer_delete <- function(x) {
+  impl_buffer_delete(x)
+}
+
 #' Gets the memory of a Pjrt buffer
 #' @noRd
 pjrt_memory <- function(buffer) {

@@ -51,7 +51,7 @@ class PJRTBuffer {
 
  public:
   PJRTBuffer(PJRTHandle<PJRT_Buffer> buffer, std::shared_ptr<PJRT_Api> api);
-  // Null once the buffer was donated to an Execute.
+  // Null once the buffer was donated to an Execute or deleted.
   PJRTHandle<PJRT_Buffer> buffer;
   ~PJRTBuffer();
   const std::vector<int64_t>& dimensions();
@@ -99,10 +99,11 @@ class PJRTBuffer {
   std::vector<int64_t> cached_dims_;
   PJRT_Device* cached_device_ = nullptr;
   void cache_meta();
+  void read_meta();
   // Returns this->buffer, raising an R-level error if the underlying
-  // PJRT handle has been invalidated by donation. Used by every method
-  // that hands `this->buffer` to a PJRT C API call, so that operating on
-  // a donated buffer surfaces a clean error rather than a crash.
+  // PJRT handle has been invalidated by deletion or donation. Used by every
+  // method that hands `this->buffer` to a PJRT C API call, so that operating
+  // on such a buffer surfaces a clean error rather than a crash.
   PJRT_Buffer* checked_buffer() const;
 };
 

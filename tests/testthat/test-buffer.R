@@ -1945,6 +1945,27 @@ module @double_inplace {
   })
 })
 
+describe("pjrt_buffer_delete()", {
+  it("refuses every later use, metadata read before it included", {
+    double_mlir <- r"(
+func.func @main(%x: tensor<2xf32>) -> tensor<2xf32> {
+  %out = stablehlo.add %x, %x : tensor<2xf32>
+  return %out : tensor<2xf32>
+}
+)"
+    exec <- pjrt_compile(pjrt_program(src = double_mlir, format = "mlir"))
+    x <- pjrt_buffer(c(1, 2), dtype = "f32")
+    # reads and memoizes the dtype, shape and device that execution uses
+    expect_identical(shape(x), 2L)
+    pjrt_buffer_delete(x)
+    deleted <- "called on deleted or donated buffer"
+    expect_error(as_array(x), deleted)
+    expect_error(shape(x), deleted)
+    expect_error(pjrt_execute(exec, x), deleted)
+    expect_null(pjrt_buffer_delete(x))
+  })
+})
+
 describe("PJRTBuffer", {
   it("is identical only to itself", {
     buf <- pjrt_buffer(c(1, 2, 3))

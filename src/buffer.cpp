@@ -110,7 +110,7 @@ PJRTBuffer::~PJRTBuffer() {
 }
 
 const std::vector<int64_t> &PJRTBuffer::dimensions() {
-  if (!meta_cached_) cache_meta();
+  read_meta();
   return cached_dims_;
 }
 
@@ -133,7 +133,7 @@ std::unique_ptr<PJRTBufferMemoryLayout> PJRTBuffer::memory_layout() {
 }
 
 PJRT_Buffer_Type PJRTBuffer::element_type() {
-  if (!meta_cached_) cache_meta();
+  read_meta();
   return cached_type_;
 }
 
@@ -171,8 +171,15 @@ void PJRTBuffer::cache_meta() {
   meta_cached_ = true;
 }
 
-PJRT_Device *PJRTBuffer::device_ptr() {
+// Checked even when memoized: a deleted or donated buffer must not reach
+// Execute through device_ptr().
+void PJRTBuffer::read_meta() {
+  checked_buffer();
   if (!meta_cached_) cache_meta();
+}
+
+PJRT_Device *PJRTBuffer::device_ptr() {
+  read_meta();
   return cached_device_;
 }
 

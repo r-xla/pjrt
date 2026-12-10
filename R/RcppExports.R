@@ -113,6 +113,10 @@ impl_buffer_copy_to_device <- function(buffer_sexp, device, dst_client, cross_cl
     .Call(`_pjrt_impl_buffer_copy_to_device`, buffer_sexp, device, dst_client, cross_client)
 }
 
+impl_buffer_delete <- function(buffer_sexp) {
+    invisible(.Call(`_pjrt_impl_buffer_delete`, buffer_sexp))
+}
+
 impl_client_platform <- function(client) {
     .Call(`_pjrt_impl_client_platform`, client)
 }
