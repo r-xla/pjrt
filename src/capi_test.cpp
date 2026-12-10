@@ -132,7 +132,7 @@ SEXP impl_test_capi_lend_f32(SEXP client, SEXP device, std::vector<double> data,
   PJRT_Event_Destroy_Args event{};
   event.struct_size = PJRT_Event_Destroy_Args_STRUCT_SIZE;
   event.event = args.done_with_host_buffer;
-  api->PJRT_Event_Destroy_(&event);
+  stop_on_error(api, api->PJRT_Event_Destroy_(&event));
 
   if (alias) {
     PJRT_Buffer_UnsafePointer_Args pointer{};
