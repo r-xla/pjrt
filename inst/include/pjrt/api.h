@@ -7,6 +7,11 @@
 // symbols. So pjrt registers a few C entry points with R_RegisterCCallable,
 // and this header wraps each one in a stub that resolves it on first use.
 //
+// Experimental: the interface may change in any release, without a deprecation
+// period. Each incompatible change bumps PJRT_C_API_VERSION, so a package built
+// against an older pjrt stops at pjrt_c_api_init() with a message asking for a
+// reinstall, instead of calling an entry point whose signature has changed.
+//
 // Usage: add pjrt to Imports and LinkingTo, include this header, and call
 // pjrt_c_api_init() once pjrt is loaded and before the first other call. pjrt
 // registers the interface when it loads, and Imports in DESCRIPTION alone does
@@ -45,7 +50,7 @@
 
 #include "xla/pjrt/c/pjrt_c_api.h"
 
-// Bumped on any incompatible change to the signatures below. pjrt_c_api_init()
+// Bumped on any incompatible change to the interface. pjrt_c_api_init()
 // compares the version compiled into the caller with the one pjrt reports.
 #define PJRT_C_API_VERSION 1
 
@@ -106,7 +111,9 @@ PJRT_C_STUB(pjrt_c_buffer_wrap, SEXP, (SEXP client, PJRT_Buffer *buffer),
 #undef PJRT_C_STUB
 
 // Checks that the installed pjrt provides the interface this package was
-// compiled against. Call once from R_init_<yourpkg>, where an R error is safe.
+// compiled against, and raises an R error if it does not. Call it once, before
+// any other call, from R_init_<yourpkg> or on first use (see Usage above), and
+// only where an R error is safe.
 static inline void pjrt_c_api_init(void) {
   const int have = pjrt_c_api_version();
   if (have != PJRT_C_API_VERSION) {
