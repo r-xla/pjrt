@@ -52,6 +52,11 @@ stores, which then prints as \code{pjrt_buffer(x)} would. Default \code{FALSE}.}
 
 \item{...}{Additional arguments (unused).}
 }
+\value{
+\code{x}, invisibly. The function is called for its side effect of
+printing the buffer's data, preceded by the header and followed by the
+footer.
+}
 \description{
 Print a \code{\link[=pjrt_buffer]{PJRTBuffer}}.
 }

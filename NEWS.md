@@ -1,4 +1,7 @@
-# pjrt (development version)
+# pjrt 0.8.0
+
+* Initial CRAN submission, with fixes to the package metadata, documentation
+  links and build ignores.
 
 ## Breaking changes
 
@@ -45,11 +48,6 @@
 
 * pjrt no longer needs testthat to install: its C++ unit tests use a bundled
   copy of testthat's Catch headers.
-
-# pjrt 0.8.0
-
-* Fixes to the package metadata, documentation links and build ignores for the
-  initial CRAN submission.
 
 # pjrt 0.7.0
 

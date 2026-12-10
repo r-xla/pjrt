@@ -4,9 +4,9 @@
 \name{pjrt-package}
 \alias{pjrt}
 \alias{pjrt-package}
-\title{pjrt: R Interface to 'PJRT'}
+\title{pjrt: Interface to 'PJRT'}
 \description{
-Provides an R interface to 'PJRT' (Pluggable Jit RunTime), which compiles 'StableHLO' and 'HLO' programs with the 'XLA' compiler and runs them on hardware backends such as CPU and GPU.
+Provides an interface to 'PJRT' (Pluggable Jit RunTime), which compiles StableHLO and HLO programs with the 'XLA' compiler and runs them on hardware backends such as CPU and GPU.
 }
 \section{Environment Variables}{
 
@@ -100,6 +100,8 @@ Other contributors:
   \item Daniel James (Author of the Boost.ContainerHash hash_combine copied in src/hash.h (BSL-1.0); see inst/COPYRIGHTS) [copyright holder]
   \item The OpenXLA Authors (Authors of the PJRT C API and XLA FFI headers in inst/include and the XLA protobuf definitions in inst/proto (Apache-2.0); see inst/COPYRIGHTS) [copyright holder]
   \item Christian Rau (Author of the half-precision library half.hpp bundled in src/half (MIT); see inst/COPYRIGHTS) [copyright holder]
+  \item Posit Software, PBC (Copyright holder of testthat's C++ unit-test header bundled in src/testthat (MIT); see inst/COPYRIGHTS) [copyright holder]
+  \item Two Blue Cubes Ltd (Copyright holder of the Catch unit-test framework bundled in src/testthat/vendor (BSL-1.0); see inst/COPYRIGHTS) [copyright holder]
 }
 
 }

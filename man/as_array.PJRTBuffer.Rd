@@ -44,8 +44,8 @@ return immediately with an array whose values arrive asynchronously.}
 \item{row_major}{(\code{logical(1)})\cr
 Whether to return the buffer's data in row-major order, with the shape
 reversed: the result is the R array of shape \code{rev(shape(x))} whose
-column-major data are the buffer's row-major data, so the transfer
-needs no transpose. It is the way back from
+column-major data are the buffer's row-major data, so for a buffer in
+the default layout the transfer needs no transpose. It is the way back from
 \code{pjrt_buffer(x, shape = rev(dim(x)), row_major = TRUE)}, which it returns
 as \code{x}. Default \code{FALSE}, which returns the R array of shape \code{shape(x)}.
 Either way, a buffer of rank 0 or 1 gives the same result.}

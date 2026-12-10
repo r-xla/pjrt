@@ -524,6 +524,10 @@ pjrt_scalar.raw <- function(
 #' Get the element type of a buffer.
 #' @param x ([`PJRTBuffer`][pjrt_buffer])\cr
 #'   Buffer.
+#' @return (`PJRTElementType`)\cr
+#'   An external pointer of class `"PJRTElementType"` to the element type of
+#'   the buffer's data, such as `"f32"` or `"i32"`. Convert it to a string
+#'   with [`as.character()`][as.character.PJRTElementType].
 #' @examplesIf plugins_downloaded("cpu")
 #' buf <- pjrt_buffer(c(1.0, 2.0, 3.0))
 #' elt_type(buf)
@@ -875,6 +879,9 @@ print.PJRTDevice <- function(x, ...) {
 #'   uploaded with `pjrt_buffer(x, shape = rev(dim(x)), row_major = TRUE)`
 #'   stores, which then prints as `pjrt_buffer(x)` would. Default `FALSE`.
 #' @param ... Additional arguments (unused).
+#' @return `x`, invisibly. The function is called for its side effect of
+#'   printing the buffer's data, preceded by the header and followed by the
+#'   footer.
 #' @export
 print.PJRTBuffer <- function(
   x,
