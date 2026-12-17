@@ -2,7 +2,10 @@ CXX_STD=CXX20
 
 # The vendored half.hpp's _h literal is unused and trips clang >= 21's
 # -Wdeprecated-literal-operator, so it is compiled out.
-PKG_CPPFLAGS=@cflags@ -Iproto -I$(R_PACKAGE_DIR)/include -I../inst/include -DHALF_ENABLE_CPP11_USER_LITERALS=0
+#
+# Highway compiles a kernel file once per SIMD target by including it again from
+# its own header, hence need `-I.` so the header finds the file in `src/`.
+PKG_CPPFLAGS=@cflags@ -Iproto -I$(R_PACKAGE_DIR)/include -I../inst/include -I. -DHALF_ENABLE_CPP11_USER_LITERALS=0
 PKG_CXXFLAGS=$(C_VISIBILITY)
 PKG_LIBS=@libs@ @lapack@ $(FLIBS)
 

@@ -303,6 +303,8 @@ Rcpp::List builtin_custom_calls() {
       {"potrf", get_potrf_handler(), get_potrf_handler_cuda()},
       // On CUDA, XLA itself lowers `stablehlo.triangular_solve` to cuBLAS.
       {"trsm", get_trsm_handler(), nullptr},
+      // The tail series of the Poisson distribution, on the host only.
+      {"poisson_series", get_poisson_series_handler(), nullptr},
   };
 
   auto xptr = [](XLA_FFI_Handler *handler) {

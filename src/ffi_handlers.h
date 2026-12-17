@@ -21,5 +21,6 @@ XLA_FFI_Handler *get_eigh_handler_cuda();
 XLA_FFI_Handler *get_potrf_handler();
 XLA_FFI_Handler *get_potrf_handler_cuda();
 XLA_FFI_Handler *get_trsm_handler();
+XLA_FFI_Handler *get_poisson_series_handler();
 
 }  // namespace rpjrt

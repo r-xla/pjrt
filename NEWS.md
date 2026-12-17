@@ -8,6 +8,9 @@
 
 ## New features
 
+* A new `poisson_series` custom call sums the tail series of the Poisson
+  distribution on the host. It uses SIMD instructions, through the highway
+  package, and XLA's threads.
 * `device_attributes()` returns the attributes a plugin reports for a device,
   such as the `compute_capability` of a CUDA device.
 * The `geqrf`, `orgqr`, `lu`, `svd` and `eigh` custom calls take a batch of
