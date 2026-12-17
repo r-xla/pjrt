@@ -1,6 +1,6 @@
 Package: pjrt
 Title: R Interface to 'PJRT'
-Version: 0.8.0.9005
+Version: 0.8.0.9006
 Authors@R: c(
     person("Sebastian", "Fischer", , "seb.fischer@tutamail.com", role = c("cre", "aut"),
            comment = c(ORCID = "https://orcid.org/0000-0002-9609-3197")),
@@ -43,6 +43,7 @@ Suggests:
     testthat (>= 3.0.0),
     xml2
 LinkingTo:
+    highway,
     Rcpp
 Config/build/compilation-database: true
 Config/testthat/edition: 3
